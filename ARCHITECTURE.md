@@ -18,25 +18,25 @@ Codex local logs
        public/ dashboard   ◄───── merged local/peer snapshots
 ```
 
-- collector.mjs handles subprocess boundaries; the dashboard never invokes shell commands.
+- collector.mjs uses the pinned native ccusage binary from the portable runtime or local npm dependencies. An older checkout without a local install can use the npm cache. Only an explicit fallback preference allows npx downloads. Collection requests offline pricing and disables telemetry.
 - model.mjs normalizes and validates only numerical aggregate data (including model and tier breakdowns), and chooses the latest snapshot per device UUID. Stable schema for historical usage.
 - sync.mjs uses the system's Git credentials to manage a dedicated data repository and never runs repository files.
-- server.mjs exposes loopback-only state/scan/import/sync/settings/stop endpoints. Random origin/host + request token guard mutating requests; no external HTTP access.
+- server.mjs serves a fixed asset list and local state, presence, scan, import, sync, settings, display and stop endpoints. It binds to a random loopback port. API requests require a startup token. Writes also require a matching origin.
 - public/ uses simple HTML/CSS/JS without framework dependencies. It is a replaceable view layer. The app does not need to be an Electron application; later a Tauri window can host the local interface if installed desktop UX is desired.
 
-## Next: Pixel workspace
+## Pixel workspace
 
-The usage ledger and the future agent presence system are different data streams:
+The overview and studio pages share a Canvas 2D renderer and a single scene clock. Each worker has a separate state machine. Static room layers are cached while sprites and transient effects are composed in depth order. See [STUDIO.md](STUDIO.md) for the event contract, demonstration mode and file inventory.
+
+Display preferences live in `data/display.json`. The server validates language and theme before emitting the page. The browser translates UI labels with `public/i18n.js` and switches the scene and chart palette without restarting the studio. Session text and device names stay unchanged.
+
+The usage ledger and local Codex presence use separate data streams.
 - Ledger: persisted aggregate date/model/device metrics sourced from ccusage. Git sync is appropriate for eventually consistent historical records.
-- Live presence: separate Agent provider adapters (such as supported Codex CLI task events, local session watchers, explicit lifecycle events), with stable worker identity and timestamps. Do not infer running/idle from a weekly usage report. Use verified events to render walk/sit/type/review states.
-- Extend the local server with a local event stream (SSE or WebSocket), retaining the usage report API. A pixel renderer (Canvas/WebGL) subscribes to the presence layer and queries ledger metrics separately.
+- src/presence.mjs reads local rollout lifecycle events and the title index. It keeps three assignments in memory, preserving active seats and filling vacancies in turn start order. The token-protected GET /api/presence response is never saved to the ledger.
+- public/studio/presence.js polls every two seconds while visible. It passes assignments to the employee state machine, renders previews as plain text and opens a fixed codex://threads/ URL with the rollout UUID on user interaction. The typing animation represents an active turn.
 - Cross-device live presence, if later required, needs a separate realtime channel with explicit authentication. GitHub is **not** a real-time event bus.
 - Maintain device IDs distinct from worker/session IDs. Future session-level dedup requires matching identifiers and event IDs with careful handling of continuation/resume; never present direct device sums as deduplicated.
 
-Suggested phases:
-1. IamBoss v0.1 — usage ledger + sync (this package)
-2. v0.2 — real-time local worker status, task lifecycle and provider abstraction
-3. v0.3 — original pixel-art workspace, room layout and live worker avatars
-4. v0.4 — realtime cross-device presence, task orchestration and optional desktop packaging
+## Portable builds
 
-The pixel office and realtime worker visualisation are intentionally not included in v0.1.
+`tools/portable.py` assembles a separate Windows or macOS ZIP per architecture. It selects files explicitly, verifies official runtime archives against pinned digests, checks native ccusage tarballs against `package-lock.json` and includes the upstream licenses. Neither npm nor Git is bundled. Git is required only for optional sync. `tools/verify_portable.py` checks the release file lists, hashes and executable bits and tests the matching host build with synthetic Codex logs.

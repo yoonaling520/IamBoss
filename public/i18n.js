@@ -1,0 +1,115 @@
+// Chinese source strings double as keys. Only bind the original UI, never
+// device labels, conversation previews, model names, paths or form values.
+const english={
+  '主导航':'Main navigation','总览':'Overview','用量总览':'Usage overview',
+  '像素工作室':'Pixel Studio','模型分析':'Models','设备与同步':'Devices & sync',
+  '设置':'Settings','本地运行':'Local','连接失败':'Offline',
+  '切换深色模式':'Switch to dark mode','切换浅色模式':'Switch to light mode',
+  '同步 GitHub':'Sync GitHub','刷新本机':'Refresh local','日期范围':'Date range',
+  '本周':'Week','本月':'Month','近30天':'Last 30 days','全部':'All time',
+  '总 Token':'Total tokens','等效 API 费用':'API cost','估算 · 非实际扣费':'Estimate only',
+  '缓存占比':'Cache share','输出 Token':'Output tokens','使用趋势':'Usage trend',
+  '每日 Token':'Daily tokens','按记录日期':'Tokens by report date',
+  '使用趋势，左右键查看每天的精确用量':'Usage trend. Press the left and right arrow keys for exact totals.',
+  '暂无记录':'No records','用量构成':'Breakdown','缓存读取':'Cache reads','非缓存输入':'Uncached input',
+  '输出':'Output','缓存写入':'Cache writes','模型用量':'Usage by model','设备用量':'Usage by device',
+  '模型':'Model','设备':'Device','Token 用量':'Tokens','模型用量排名':'Model usage ranking',
+  '设备用量排名':'Device usage ranking','暂无统计':'No usage data','尚未采集':'No data collected',
+  '约 ¥{0} · 估算汇率 7.0':'Approx. ¥{0} at 7.0 CNY/USD','读取缓存 {0} Token · {1}%':'{0} cached tokens · {1}%',
+  '{0} Token，含 {1} 推理 Token':'{0} tokens, including {1} reasoning tokens','{0} Token':'{0} tokens',
+  '分模型统计':'Model breakdown','已加载设备 · 当前日期范围':'All loaded devices · Selected period',
+  '导出 CSV':'Export CSV','缓存输入':'Cached input','推理':'Reasoning','标记':'Flag','Fast Token':'Fast tokens',
+  'Fallback 为 ccusage 模型/价格推断标记，不能据此判断服务端是否降级。Fast 为日志标注，不代表计费已使用 Fast 单价。':'Fallback indicates that ccusage inferred the model or price. It cannot confirm a server downgrade. Fast is a log label and does not confirm the rate charged.',
+  '设备快照':'Device snapshots','同一设备 ID 只保留较新统计':'Latest snapshot for each device ID',
+  '导入本机 JSON':'Import local JSON','GitHub 同步状态':'GitHub sync status','未配置':'Not configured',
+  '同步包含日期、模型及数值统计、设备 ID 和名称，不包含任何对话文本、日志、项目路径、凭证。请仅使用专用私有仓库。跨设备重复会话尚不能可靠识别。':'Sync shares dates, models, usage metrics, device IDs and names. It excludes conversations, logs, project paths and credentials. Use a dedicated private repository. Sessions shared between devices may be counted twice.',
+  '配置 GitHub':'Set up GitHub','本机':'This device','历史等效费用':'All-time estimated cost',
+  '更新':'Updated','尚未加载设备':'No devices loaded','已同步':'Synced','同步失败':'Sync failed',
+  '已配置，尚未同步':'Configured, awaiting first sync','未配置 GitHub 仓库':'No GitHub repository configured',
+  '同步完成':'Sync complete','本机设置':'Local settings','设备名称':'Device name',
+  'GitHub 私有仓库地址':'Private GitHub repository URL','git@github.com:用户名/iamboss-data.git':'git@github.com:username/iamboss-data.git',
+  '我确认仓库为我控制的专用私有仓库':'I control this dedicated private repository',
+  '每次刷新本机后自动同步':'Sync automatically after each local refresh',
+  '便携版内置':'Bundled','项目依赖':'Project dependency','npm 缓存':'npm cache',
+  '本机采集采用离线定价，已关闭 ccusage 遥测。':'Local usage uses offline pricing. ccusage telemetry is disabled.',
+  '允许 npx 下载指定版本的 ccusage':'Allow npx to download the pinned version of ccusage',
+  '默认仅使用 npm 缓存。没有缓存时，可开启下载并保存设置后刷新，或改用便携版。':'The fallback uses only the npm cache by default. If empty, enable downloads, save and refresh, or use the portable edition.',
+  '本地数据目录':'Local data folder','保存设置':'Save settings','停止应用':'Stop app',
+  '操作完成':'Done','请求失败':'Request failed','正在处理…':'Working…',
+  '正在读取本机 ccusage 日志… 大型历史记录可能需要一些时间。':'Reading local usage with ccusage… Large histories can take a while.',
+  '正在拉取并合并 GitHub 设备快照…':'Fetching and merging device snapshots from GitHub…',
+  '正在保存设置…':'Saving settings…','正在导入统计…':'Importing usage…',
+  '导入会替换本机统计快照。只导入属于本机的报告，是否继续？':'Importing replaces the local snapshot. Continue only if this report belongs to this device.',
+  '导入失败：{0}':'Import failed. {0}','本机数据已保留，GitHub 同步失败：{0}':'Local data saved. GitHub sync failed. {0}',
+  '停止本地应用？需要重新运行启动脚本才能打开。':'Stop IamBoss? Run the startup script to open it again.',
+  'IamBoss 已停止。你可以关闭此页面。':'IamBoss has stopped. You can close this tab.',
+  '显示偏好未能保存，重启后可能会还原。':'Could not save display preferences. They may reset on restart.',
+  '正在连接 Codex':'Connecting to Codex','放大场景':'Zoom in','适应窗口':'Fit to window',
+  '放大后可横向滚动':'Scroll horizontally when zoomed in','派活演示':'Run demo',
+  '点击员工或空工位查看状态':'Select a person or empty desk for details',
+  '程序员 A':'Developer A','项目助理 B':'Assistant B','技术员工 C':'Engineer C',
+  '演示动作':'Demo action','完整任务流程':'Full task cycle','播放动作':'Play action','结束演示':'Stop demo',
+  '独立演示':'Demo only','独立演示 · 不执行真实任务':'Demo only · No real tasks',
+  '本机任务自动分配 · 悬停查看任务，双击员工打开 Codex':'Local tasks are assigned automatically. Hover for details or double-click to open Codex.',
+  '选择员工，再播放完整流程或单个动作。':'Select a team member, then play the full cycle or one action.',
+  '员工详情':'Team member details','关闭':'Close','在 Codex 中打开 ↗':'Open in Codex ↗','双击打开 Codex ↗':'Double-click to open Codex ↗',
+  '等待任务':'Idle','空工位':'Away','趴桌休息':'Sleeping','接收任务':'Task received',
+  '抱文件入场':'Carrying files','走向工位':'Approaching desk','拉椅入座':'Sitting down','惊醒':'Waking up',
+  '揉眼睛':'Rubbing eyes','分析需求':'Analyzing','编写代码':'Coding','搜索资料':'Researching',
+  '等待确认':'Awaiting approval','执行成功':'Completed','执行失败':'Failed','结束任务':'Finish task',
+  '整理桌面':'Tidying up','离开工位':'Leaving','喝咖啡':'Coffee break','伸懒腰':'Stretching',
+  '实现导出功能':'Build an export feature','整理项目资料':'Organize project files','排查构建问题':'Troubleshoot the build',
+  '当前状态':'Status','会话':'Session','当前任务':'Task','使用模型':'Model','已运行时间':'Elapsed',
+  'Token 消耗':'Tokens used','等效费用':'Estimated cost','演示':'Demo','{0} 分 {1} 秒':'{0}m {1}s',
+  'Codex · 进行中':'Codex · In progress','Codex · 工作中':'Codex · Working','任务进行中':'Task in progress',
+  '{0} 开始':'Started at {0}','未连接本机 Codex':'Local Codex unavailable',
+  '{0} 人工作中':'{0} active','{0} 待显示':'{0} queued','部分日志不可读':'Some logs unavailable',
+  '工作室素材加载失败，请重新启动 IamBoss 并刷新。':'Studio assets could not load. Restart IamBoss and refresh.',
+  '文件过大':'File too large','已有操作正在运行':'Another operation is in progress',
+  '请确认仓库是你控制的私有仓库。':'Confirm that you control the private repository.',
+  '请输入 GitHub SSH 或 HTTPS 仓库地址，不要在 URL 内嵌令牌。':'Enter a GitHub SSH or HTTPS URL without embedded credentials.',
+  '远端分支与本机不匹配，请检查 data/sync-repo。':'Branch mismatch. Check data/sync-repo.',
+  '本机快照路径异常，已停止同步。':'Invalid local snapshot path. Sync stopped.',
+  '快照设备 ID 与文件名不匹配。':'Snapshot device ID does not match the filename.',
+  '尚未配置专用私有仓库。':'Configure a dedicated private repository first.',
+  '同步目录已存在但不是 Git 仓库，请检查 data/sync-repo。':'The sync folder exists but is not a Git repository. Check data/sync-repo.',
+  '同步仓库地址与原地址不同。为保护旧数据，请先备份并重命名 data/sync-repo，再切换仓库。':'Repository URL changed. Back up and rename data/sync-repo before switching.',
+  '同步仓库存在未提交修改，请在 data/sync-repo 中检查后重试。':'Uncommitted changes in data/sync-repo. Review them before retrying.',
+  '设备目录必须是普通目录，不能使用链接。':'The device folder cannot be a symbolic link.',
+  '无效的统计日期：':'Invalid report date: ','统计包含重复日期，请重新导出。':'Duplicate dates. Export the report again.',
+  '需要 ccusage codex daily --json 或 weekly --json 的输出。':'Use the JSON output of ccusage codex daily or weekly.',
+  '无效的设备快照':'Invalid device snapshot','无效的快照更新时间':'Invalid snapshot timestamp',
+  '命令超时':'Command timed out','命令输出超出安全上限':'Command output exceeded the size limit','命令失败':'Command failed'
+};
+
+export function translate(language,key,...args){
+  const text=language==='en'&&Object.hasOwn(english,key)?english[key]:key;
+  return args.length?text.replace(/\{(\d+)\}/g,(_,i)=>args[i]):text;
+}
+export const language=()=>document.documentElement.lang;
+export const t=(key,...args)=>translate(language(),key,...args);
+export const dark=()=>document.documentElement.dataset.theme==='dark';
+
+export function errorText(message=''){
+  const prefix=['无效的统计日期：','命令失败','命令超时','命令输出超出安全上限'].find(key=>message.startsWith(key));
+  return prefix?t(prefix)+message.slice(prefix.length):t(message);
+}
+
+export function bindLabels(root){
+  const bindings=[];
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()){
+    const node=walker.currentNode,key=node.data.trim();
+    if(Object.hasOwn(english,key)){
+      const value=node.data;
+      bindings.push(()=>{node.data=value.replace(key,()=>t(key))});
+    }
+  }
+  for(const el of root.querySelectorAll('[title],[aria-label],[placeholder]')){
+    for(const attr of ['title','aria-label','placeholder']){
+      const key=el.getAttribute(attr);
+      if(Object.hasOwn(english,key))bindings.push(()=>el.setAttribute(attr,t(key)));
+    }
+  }
+  return ()=>{for(const update of bindings)update()};
+}

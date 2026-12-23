@@ -1,18 +1,122 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="ledger-token" content="__TOKEN__"><title>IamBoss</title><link rel="stylesheet" href="/style.css"></head>
-<body><div class="shell">
-<aside class="sidebar"><div class="brand"><span class="brandmark"><i></i><i></i><i></i><i></i></span><div>IamBoss<small>个人 AI 工作室</small></div></div>
-<div class="nav"><button class="nav-item active" data-page="overview"><span>▦</span> 总览</button><button class="nav-item" data-page="models"><span>◈</span> 模型分析</button><button class="nav-item" data-page="devices"><span>▤</span> 设备与同步</button><button class="nav-item" data-page="settings"><span>⚙</span> 设置</button></div>
-<div class="sidebar-bottom"><div><span class="dot"></span> 本地运行</div><small>仅在启动时运行 · v0.1</small><button class="exit" id="stop">停止应用</button></div></aside>
-<main class="main"><header class="top"><div><div class="eyebrow">WORKSPACE / TOKEN USAGE</div><h1 id="pageTitle">用量总览</h1></div><div class="top-actions"><button class="secondary" id="sync">同步 GitHub</button><button id="scan" class="primary">刷新本机 ↻</button></div></header>
-<div id="message" role="status" class="message" hidden></div>
-<div id="overview" class="page">
-<div class="filterbar"><div id="range" class="segmented"><button data-range="week" class="active">本周</button><button data-range="month">本月</button><button data-range="30">近 30 天</button><button data-range="all">全部</button></div><div class="data-caption" id="dataCaption">等待本机扫描</div></div>
-<div class="kpis"><article class="metric primary-card"><span>总 Token</span><strong id="total">—</strong><small id="totalExact">尚未采集</small></article><article class="metric"><span>等效 API 费用</span><strong id="cost">—</strong><small id="costRmb">估算 · 非实际扣费</small></article><article class="metric"><span>缓存占比</span><strong id="cachePct">—</strong><small id="cacheVal">缓存 / 全部 Token</small></article><article class="metric"><span>输出 Token</span><strong id="out">—</strong><small id="reasoning">含推理 Token</small></article></div>
-<div class="two"><article class="panel trend"><div class="panel-head"><div><h2>使用趋势</h2><small>按日期 · 汇总已加载设备</small></div><div class="legend"><i></i> Token</div></div><div class="chart"><canvas id="chart" aria-label="Token 使用趋势"></canvas><div id="chartEmpty">还没有数据。点击「刷新本机」读取日志。</div></div></article>
-<article class="panel breakdown"><div class="panel-head"><div><h2>用量构成</h2><small>输入、缓存与输出</small></div></div><div class="donut" id="donut"><div><strong id="donutPct">—</strong><small>缓存占比</small></div></div><div id="parts"></div></article></div>
-<div class="two bottom"><article class="panel"><div class="panel-head"><h2>模型分布</h2><button class="link" data-jump="models">查看详情 →</button></div><div id="modelSummary" class="bars"></div></article><article class="panel"><div class="panel-head"><h2>设备用量</h2><button class="link" data-jump="devices">管理设备 →</button></div><div id="deviceSummary" class="bars"></div></article></div>
-<p class="footnote">本地日志统计 · 跨设备会话尚未去重 · 无法覆盖未落盘的云端用量。推理 Token 已包含在输出中，不重复累加。</p></div>
+<!doctype html>
+<html lang="__LANGUAGE__" data-theme="__THEME__">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="ledger-token" content="__TOKEN__"><title>IamBoss · 用量总览</title>
+<link rel="icon" href="/assets/brand/house.png"><link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/studio/presence.css">
+</head>
+<body data-view="overview">
+<svg class="definitions" aria-hidden="true"><defs>
+<filter id="logo-on-dark" color-interpolation-filters="sRGB">
+  <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -4 -4 -4 0 11.5"/>
+  <feComposite in2="SourceGraphic" operator="in"/>
+</filter>
+<g id="i-moon"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></g>
+<g id="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+<g id="i-overview"><path d="M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7"/></g>
+<g id="i-studio"><path stroke="none" fill="currentColor" d="M2 3h9v8H2zm12 1h7v7h-7zM3 14h7v7H3zm10-1h9v9h-9z"/></g>
+<g id="i-models"><path stroke-width="4" stroke-linecap="butt" d="M5 21v-8m7 8V7m7 14V2"/></g>
+<g id="i-devices"><rect x="3" y="4" width="18" height="14" rx="1.5"/><path d="M1 20h22"/></g>
+<g id="i-settings"><circle cx="12" cy="12" r="3"/><path d="m10 2-.6 2.4-2 .9-2.2-1.2-2 2.3 1.3 2.2-.9 2.1-2 .4v3l2.4.5.9 2-1.2 2.1 2.2 2.1 2.2-1.4 1.9.7.7 2.1h3l.5-2.4 2-.8 2.1 1.2 2-2.2-1.2-2.2.8-1.9 2.3-.7v-3l-2.4-.5-.8-2 1.1-2.1-2.2-2-2.1 1.3-2-.8-.8-2.1z"/></g>
+<g id="i-desktop"><rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8m-4-4v4"/></g>
+<g id="i-refresh"><path d="M3 10a9 9 0 0 1 15-5l3 3m0-5v5h-5M21 14A9 9 0 0 1 6 19l-3-3m0 5v-5h5"/></g>
+<g id="i-git"><path stroke="none" fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.6.1.8-.2.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2 0 1.9 1.2 1.9 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.8-1.5-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.5 4.7 18.5 5 18.5 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.5-2.8 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6A11.6 11.6 0 0 0 12 .7Z"/></g>
+<g id="i-model"><path stroke-width="1.55" transform="rotate(0 12 12)" d="M9 10.27V6a5 5 0 0 1 9.54-2.1M9 10.27l3-1.73 5.1 2.94"/><path stroke-width="1.55" transform="rotate(60 12 12)" d="M9 10.27V6a5 5 0 0 1 9.54-2.1M9 10.27l3-1.73 5.1 2.94"/><path stroke-width="1.55" transform="rotate(120 12 12)" d="M9 10.27V6a5 5 0 0 1 9.54-2.1M9 10.27l3-1.73 5.1 2.94"/><path stroke-width="1.55" transform="rotate(180 12 12)" d="M9 10.27V6a5 5 0 0 1 9.54-2.1M9 10.27l3-1.73 5.1 2.94"/><path stroke-width="1.55" transform="rotate(240 12 12)" d="M9 10.27V6a5 5 0 0 1 9.54-2.1M9 10.27l3-1.73 5.1 2.94"/><path stroke-width="1.55" transform="rotate(300 12 12)" d="M9 10.27V6a5 5 0 0 1 9.54-2.1M9 10.27l3-1.73 5.1 2.94"/></g>
+</defs></svg>
+<header class="mast">
+  <button class="brand" data-jump="overview"><img src="/assets/brand/house.png" alt="IamBoss"></button>
+  <nav aria-label="主导航">
+    <button data-page="overview" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-overview"/></svg>总览</button>
+    <button data-page="studio"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-studio"/></svg>像素工作室</button>
+    <button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-models"/></svg>模型分析</button>
+    <button data-page="devices"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-devices"/></svg>设备与同步</button>
+    <button data-page="settings"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-settings"/></svg>设置</button>
+  </nav>
+  <div class="display">
+    <button id="theme" type="button" aria-label="切换深色模式">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-moon"/><use href="#i-sun"/></svg>
+    </button>
+    <button id="language" type="button" aria-label="Switch to English">EN</button>
+  </div>
+  <span id="localStatus">本地运行</span>
+</header>
+<main>
+<header class="toolbar">
+  <h1 id="pageTitle">用量总览</h1>
+  <div id="operations">
+    <button id="sync" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-git"/></svg>同步 GitHub</button>
+    <button id="scan"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-refresh"/></svg>刷新本机</button>
+  </div>
+  <div id="range" aria-label="日期范围">
+    <button data-range="week">本周</button><button data-range="month" aria-pressed="true">本月</button><button data-range="30">近30天</button><button data-range="all">全部</button>
+  </div>
+  <div id="studioTools" hidden>
+    <span id="presenceStatus">正在连接 Codex</span><button id="zoom" title="放大后可横向滚动">放大场景</button><button class="primary" id="startDemo">派活演示</button>
+  </div>
+</header>
+<div id="message" role="status" hidden></div>
+<section id="overview" class="page">
+  <div class="metrics">
+    <dl class="kpis">
+      <div><dt>总 Token</dt><dd id="total">—</dd></div>
+      <div><dt>等效 API 费用</dt><dd><span id="cost">—</span><small id="costRmb">估算 · 非实际扣费</small></dd></div>
+      <div><dt>缓存占比</dt><dd id="cachePct">—</dd></div>
+      <div><dt>输出 Token</dt><dd id="out">—</dd></div>
+    </dl>
+    <section class="trend">
+      <h2>使用趋势</h2>
+      <span id="chartUnit">每日 Token</span>
+      <div id="plot">
+        <canvas id="chart" tabindex="0" aria-label="使用趋势，左右键查看每天的精确用量"></canvas>
+        <div id="chartEmpty">暂无记录</div>
+        <div id="tooltip" hidden role="status"></div>
+      </div>
+    </section>
+    <section class="composition">
+      <h2>用量构成</h2>
+      <div id="donut"><div><strong id="donutPct">—</strong>缓存占比</div></div>
+      <dl id="parts"></dl>
+    </section>
+  </div>
+  <div class="summaries">
+    <section>
+      <h2><button data-jump="models">模型用量</button></h2>
+      <div class="tableHead"><span>模型</span><span>Token 用量</span></div>
+      <div id="modelSummary" class="entries" tabindex="0" aria-label="模型用量排名"></div>
+    </section>
+    <section>
+      <h2><button data-jump="devices">设备用量</button></h2>
+      <div class="tableHead"><span>设备</span><span>Token 用量</span></div>
+      <div id="deviceSummary" class="entries" tabindex="0" aria-label="设备用量排名"></div>
+    </section>
+  </div>
+</section>
+<section id="room" aria-label="像素工作室">
+  <div id="viewport">
+    <div id="stage"><canvas width="1584" height="296" id="office" aria-label="点击员工或空工位查看状态"></canvas>
+    <button data-person="a" aria-label="程序员 A"></button><button data-person="b" aria-label="项目助理 B"></button><button data-person="c" aria-label="技术员工 C"></button></div>
+  </div>
+  <div id="studio" class="page" hidden>
+    <div id="crew"></div>
+    <div id="control"><label>演示动作<select id="action"><option value="auto">完整任务流程</option><option value="analyze">分析需求</option><option value="code">编写代码</option><option value="search">搜索资料</option><option value="confirm">等待确认</option><option value="failed">执行失败</option><option value="success">执行成功</option><option value="finish">结束任务</option></select></label>
+      <button id="apply">播放动作</button><button id="reset">结束演示</button>
+      <label><input type="checkbox" id="demoOnly"> 独立演示</label>
+      <p>本机任务自动分配 · 悬停查看任务，双击员工打开 Codex</p>
+    </div>
+  </div>
+</section>
+<aside id="detail" hidden aria-label="员工详情"><button id="closeDetail" aria-label="关闭">×</button>
+  <h2 id="employeeName"></h2><dl id="employeeData"></dl>
+  <div id="liveDetail" hidden><p></p><a>在 Codex 中打开 ↗</a></div>
+  <button id="assign" class="primary">派活演示</button></aside>
+<div id="sessionTip" role="tooltip" hidden><small></small><strong></strong><p></p><span>双击打开 Codex ↗</span></div>
 <div id="models" class="page" hidden><div class="panel"><div class="panel-head"><div><h2>分模型统计</h2><small>已加载设备 · 当前日期范围</small></div><button id="exportCsv" class="secondary">导出 CSV</button></div><div class="table-wrap"><table><thead><tr><th>模型</th><th>总 Token</th><th>缓存输入</th><th>非缓存输入</th><th>输出</th><th>推理</th><th>Fast Token</th><th>标记</th></tr></thead><tbody id="modelTable"></tbody></table></div><p class="footnote">Fallback 为 ccusage 模型/价格推断标记，不能据此判断服务端是否降级。Fast 为日志标注，不代表计费已使用 Fast 单价。</p></div></div>
 <div id="devices" class="page" hidden><div class="panel"><div class="panel-head"><div><h2>设备快照</h2><small>同一设备 ID 只保留较新统计</small></div><button id="import" class="secondary">导入本机 JSON</button><input type="file" id="importFile" accept=".json,.txt,.md" hidden></div><div id="deviceCards" class="devicecards"></div></div><div class="panel pad"><h2>GitHub 同步状态</h2><div id="syncInfo">未配置</div><p class="footnote">同步包含日期、模型及数值统计、设备 ID 和名称，不包含任何对话文本、日志、项目路径、凭证。请仅使用专用私有仓库。跨设备重复会话尚不能可靠识别。</p><button class="secondary" data-jump="settings">配置 GitHub</button></div></div>
-<div id="settings" class="page" hidden><form class="panel settings-form" id="settingsForm"><h2>本机设置</h2><label>设备名称<input id="label" maxlength="60" required></label><label>GitHub 私有仓库地址<input id="remote" placeholder="git@github.com:用户名/iamboss-data.git"></label><label class="check"><input id="privateConfirm" type="checkbox"> 我确认仓库为我控制的专用私有仓库</label><label class="check"><input id="autoSync" type="checkbox"> 每次刷新本机后自动同步</label><label class="check"><input id="allowDownload" type="checkbox"> 允许 npx 下载或检查 ccusage 新版本</label><p class="footnote">默认只使用已有的 npm 缓存，并强制 ccusage 离线定价、关闭遥测。若离线缓存不足，可暂时开启下载选项，再刷新本机。</p><label>本地数据目录<code id="dataPath"></code></label><button type="submit" class="primary">保存设置</button></form></div>
-</main></div><script src="/app.js" defer></script></body></html>
+<div id="settings" class="page" hidden><form class="panel settings-form" id="settingsForm"><h2>本机设置</h2><label>设备名称<input id="label" maxlength="60" required></label><label>GitHub 私有仓库地址<input id="remote" placeholder="git@github.com:用户名/iamboss-data.git"></label><label class="check"><input id="privateConfirm" type="checkbox"> 我确认仓库为我控制的专用私有仓库</label><label class="check"><input id="autoSync" type="checkbox"> 每次刷新本机后自动同步</label><div><strong id="collectorInfo"></strong><p class="footnote">本机采集采用离线定价，已关闭 ccusage 遥测。</p>
+<div id="fallback"><label class="check"><input id="allowDownload" type="checkbox"> 允许 npx 下载指定版本的 ccusage</label>
+<p class="footnote">默认仅使用 npm 缓存。没有缓存时，可开启下载并保存设置后刷新，或改用便携版。</p></div></div><label>本地数据目录<code id="dataPath"></code></label><button type="submit" class="primary">保存设置</button></form><button class="exit" id="stop">停止应用</button></div>
+
+</main>
+<script type="module" src="/app.js"></script>
+</body></html>

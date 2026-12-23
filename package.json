@@ -3,10 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Local token ledger with GitHub snapshot sync",
+  "description": "Local Codex usage dashboard and pixel studio with optional GitHub sync",
+  "dependencies": {
+    "ccusage": "20.1.4"
+  },
   "scripts": {
     "start": "node src/server.mjs",
-    "test": "node --test tests/model.test.mjs tests/server.test.mjs"
+    "test": "node --test tests/model.test.mjs tests/server.test.mjs tests/presence.test.mjs tests/studio.test.mjs tests/collector.test.mjs"
   },
   "engines": { "node": ">=20" }
 }

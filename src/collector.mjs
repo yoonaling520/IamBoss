@@ -1,3 +1,5 @@
+import {existsSync,readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import {spawn} from 'node:child_process';
 import {normalizeReport} from './model.mjs';
 export function run(file,args,{cwd,timeout=180000,env={},maxBytes=32*1024*1024}={}){
@@ -13,11 +15,42 @@ export function run(file,args,{cwd,timeout=180000,env={},maxBytes=32*1024*1024}=
     child.on('close',code=>{clearTimeout(timer);if(forced||code!==0)reject(Error((forced||'命令失败 ('+code+')')+'\n'+err.slice(-4000)));else resolve(out)});
   });
 }
-const TZ='Asia/Shanghai';
-export async function collect(allowDownload){
-  // npm's offline flag forbids downloading new packages. ccusage's offline flag avoids pricing refresh and telemetry.
-  const args=[...(allowDownload?[]:['--offline']),'--yes','ccusage@latest','codex','daily','--json','--offline','--timezone',TZ];
+const {dependencies}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+const version=dependencies.ccusage;
+const windows=process.platform==='win32';
+const exe=windows?'ccusage.exe':'ccusage';
+const target=process.platform+'-'+process.arch;
+const pathFor=path=>fileURLToPath(new URL('../'+path,import.meta.url));
+
+function installed(){
+  const bundled=pathFor('runtime/'+exe);
+  if(existsSync(bundled))return {kind:'bundled',file:bundled,version};
+  const dir='node_modules/@ccusage/ccusage-'+target;
+  const file=pathFor(dir+'/bin/'+exe);
+  if(existsSync(file)&&JSON.parse(readFileSync(pathFor(dir+'/package.json'),'utf8')).version===version){
+    return {kind:'project',file,version};
+  }
+  return {kind:'npx',version};
+}
+
+export function collectorInfo(){
+  const {kind,version}=installed();
+  return {kind,version};
+}
+
+export async function collect(allowDownload=false,home=process.env.CODEX_HOME){
+  const {file}=installed();
+  const args=['codex','daily','--json','--offline','--timezone','Asia/Shanghai'];
   const opts={env:{CCUSAGE_TELEMETRY_DISABLED:'1',DO_NOT_TRACK:'1'},timeout:180000};
-  const out=process.platform==='win32'?await run(process.env.ComSpec||'cmd.exe',['/d','/s','/c','npx '+args.join(' ')],opts):await run('npx',args,opts);
+  if(home)opts.env.CODEX_HOME=home;
+  let out;
+  if(file){
+    // Portable releases and npm installs run the same native CLI without a shell.
+    out=await run(file,args,opts);
+  }else{
+    // Preserve the offline npm-cache path for older source checkouts.
+    const cmd=[...(allowDownload?[]:['--offline']),'--yes','--ignore-scripts','ccusage@'+version,...args];
+    out=windows?await run(process.env.ComSpec||'cmd.exe',['/d','/s','/c','npx '+cmd.join(' ')],opts):await run('npx',cmd,opts);
+  }
   return normalizeReport(JSON.parse(out));
 }
