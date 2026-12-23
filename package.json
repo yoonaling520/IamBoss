@@ -1,0 +1,12 @@
+{
+  "name": "iamboss",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local token ledger with GitHub snapshot sync",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test tests/model.test.mjs tests/server.test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
