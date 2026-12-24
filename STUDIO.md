@@ -8,6 +8,7 @@
 - **本机活动**来自 `GET /api/presence`。只在本机展示会话状态、标题、开始时间和消息预览。打字表示这一轮仍活跃，不能用它判断具体工具、计费或执行结果。工位按活跃会话分配，Mac 的每日快照不会在 Windows 上创建实时员工。
 - **演示**使用浏览器内的时钟。勾选「独立演示」会切换到独立的三名演示员工并暂停本机轮询，取消后恢复。演示的任务、动作和耗时不会写入账本或 Git。普通模式只允许给空闲员工播放演示，真实活动优先。
 - 页面隐藏时暂停动画时钟。浏览器重载会清空演示。若使用旧版服务，先从原页面停止或在原终端按 Ctrl+C，再重新启动，确保服务提供新增的 JS 和 PNG。
+- **工作室总工时**读取本机任务记录，独立于工位数量、动画和 Token 账本。按轮次累计，包含等待，排除子代理、演示和过期未结束记录。独立演示和离开工作室时清空页面中的工时明细。可按北京时间和设备筛选。开启工时同步后，使用独立的工时快照交换已结束任务的时段、耗时、状态和散列代号。
 
 ## 工作室文件清单
 
@@ -28,6 +29,7 @@
 | `public/studio/scene.js` | 共用时钟、放大与跟随、选人、详情、独立演示和减少动态效果 |
 | `public/studio/state-machine.js`、`events.js` | 单员工状态机、移动路径、任务事件桥接 |
 | `src/server.mjs` | 静态资源白名单与受保护的本机状态接口 |
+| `src/worktime.mjs`、`public/studio/worktime.js`、`tests/worktime.test.mjs` | 本机工时、任务预览、会话汇总及测试 |
 | `src/presence.mjs`、`public/studio/presence.js`、`public/studio/presence.css` | 同期加入的本机活动适配、工位分配、悬停与会话跳转 |
 | `tests/studio.test.mjs`、`tests/server.test.mjs`、`tests/presence.test.mjs`、`package.json` | 场景、事件、服务、素材、会话与测试入口 |
 | `README.md`、`ARCHITECTURE.md`、`STUDIO.md` | 启动、隐私边界、架构和接入指引 |

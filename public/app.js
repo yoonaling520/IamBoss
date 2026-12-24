@@ -1,5 +1,6 @@
 import {bindLabels,dark,language,t,errorText} from './i18n.js';
-import {trendChart} from './chart.js';
+import {trendChart,dateStr,startDate} from './chart.js';
+import {createHours} from './studio/worktime.js';
 import {createStudio} from './studio/scene.js';
 const $=id=>document.getElementById(id),token=document.querySelector('meta[name=ledger-token]').content;
 let state={settings:{},snapshots:[]},range='month',page='overview',working=false,activeRows=[],activeModels=[];
@@ -9,6 +10,7 @@ const usd=n=>'$'+(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumF
 const updateLabels=bindLabels(document.body);
 const chart=trendChart($('chart'),$('tooltip'));
 const studio=createStudio(()=>api('presence'),msg);
+const hours=createHours(api);
 let saving=Promise.resolve();
 function displaySettings(){
   updateLabels();
@@ -22,6 +24,7 @@ function displaySettings(){
   if($('localStatus').classList.contains('offline'))$('localStatus').textContent=t('连接失败');
   updateTitle();
   studio.localize();
+  hours.localize();
   render();
   if(!$('message').hidden && lastMessage)showMessage();
 }
@@ -43,9 +46,7 @@ const keys=['totalTokens','cacheReadTokens','cacheCreationTokens','inputTokens',
 const zero=()=>Object.fromEntries(keys.map(k=>[k,0]));
 const sum=xs=>xs.reduce((a,x)=>{for(const k of keys)a[k]+=(x[k]||0);return a},zero());
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dateStr=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
-function startDate(){let now=new Date(dateStr(new Date())+'T00:00:00Z');if(range==='week')now.setUTCDate(now.getUTCDate()-(now.getUTCDay()+6)%7);else if(range==='month')now.setUTCDate(1);else if(range==='30')now.setUTCDate(now.getUTCDate()-29);else return '0000-00-00';return now.toISOString().slice(0,10)}
-function rowsFor(s){const start=startDate(),end=dateStr(new Date());return s.rows.filter(r=>r.date>=start&&r.date<=end)}
+function rowsFor(s){const start=startDate(range),end=dateStr(new Date());return s.rows.filter(r=>r.date>=start&&r.date<=end)}
 function calculate(){
  activeRows=state.snapshots.flatMap(s=>rowsFor(s));
  const mm=new Map();
@@ -122,15 +123,17 @@ function render(){
  $('syncInfo').textContent=state.lastSync?
    [t(state.lastSync.ok?'已同步':'同步失败'),date(state.lastSync.at),errorText(state.lastSync.message)].join(' · '):
    t(state.settings.remote?'已配置，尚未同步':'未配置 GitHub 仓库');
+ $('hoursSync').hidden=!state.settings.syncHours;
+ $('hoursSetup').hidden=!!state.settings.syncHours;
  $('dataPath').textContent=state.dataPath||'';$('sync').disabled=working||!state.settings.remote;
 
  chart(activeRows,state.snapshots.some(s=>s.granularity==='weekly'));
 }
-function setSettings(){for(const k of ['label','remote'])$(k).value=state.settings[k]||'';for(const k of ['autoSync','allowDownload'])$(k).checked=!!state.settings[k];$('privateConfirm').checked=!!state.settings.remote}
+function setSettings(){for(const k of ['label','remote'])$(k).value=state.settings[k]||'';for(const k of ['autoSync','syncHours','allowDownload'])$(k).checked=!!state.settings[k];$('privateConfirm').checked=!!state.settings.remote}
 async function act(name,body={},notice='正在处理…'){
  if(working)return;
  working=true;
- document.querySelectorAll('#operations button, #settingsForm button, #import, #stop').forEach(b=>b.disabled=true);
+ document.querySelectorAll('#operations button, #settingsForm button, #import, #stop, #hoursSync').forEach(b=>b.disabled=true);
  msg(notice);
  try{
    state=await api(name,body);
@@ -138,12 +141,13 @@ async function act(name,body={},notice='正在处理…'){
    msg(failed?'本机数据已保留，GitHub 同步失败：{0}':'操作完成',failed,failed?state.lastSync.message:'');
    render();
    if(name==='settings')setSettings();
+   if(name==='sync')hours.refresh();
  }catch(e){
    msg(e.message,true);
    try{state=await api('state');render()}catch{}
  }finally{
    working=false;
-   document.querySelectorAll('#operations button, #settingsForm button, #import, #stop').forEach(b=>b.disabled=false);
+   document.querySelectorAll('#operations button, #settingsForm button, #import, #stop, #hoursSync').forEach(b=>b.disabled=false);
    $('sync').disabled=!state.settings.remote;
  }
 }
@@ -167,15 +171,16 @@ function show(p){
  $('studioTools').hidden=p!=='studio';
  $('room').hidden=!['overview','studio'].includes(p);
  studio.view(p);
+ hours.view(p);
  render();
  window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>show(b.dataset.jump));
 document.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{range=b.dataset.range;document.querySelectorAll('[data-range]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()});
 $('scan').onclick=()=>act('scan',{},'正在读取本机 ccusage 日志… 大型历史记录可能需要一些时间。');
-$('sync').onclick=()=>act('sync',{},'正在拉取并合并 GitHub 设备快照…');
+$('sync').onclick=$('hoursSync').onclick=()=>act('sync',{},'正在拉取并合并 GitHub 设备快照…');
 $('remote').oninput=()=>{$('privateConfirm').checked=false};
-$('settingsForm').onsubmit=e=>{e.preventDefault();act('settings',{label:$('label').value,remote:$('remote').value,confirmPrivate:$('privateConfirm').checked,autoSync:$('autoSync').checked,allowDownload:$('allowDownload').checked},'正在保存设置…')};
+$('settingsForm').onsubmit=e=>{e.preventDefault();act('settings',{label:$('label').value,remote:$('remote').value,confirmPrivate:$('privateConfirm').checked,autoSync:$('autoSync').checked,syncHours:$('syncHours').checked,allowDownload:$('allowDownload').checked},'正在保存设置…')};
 $('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const s=await f.text();const report=JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1));if(state.snapshots.some(s=>s.deviceId===state.localId)&&!confirm(t('导入会替换本机统计快照。只导入属于本机的报告，是否继续？')))return;await act('import',{report},'正在导入统计…')}catch(err){msg('导入失败：{0}',true,err.message)}finally{e.target.value=''}};
 $('exportCsv').onclick=()=>{
  // Treat model names from imported and synced reports as text in spreadsheets.

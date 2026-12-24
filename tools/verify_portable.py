@@ -26,9 +26,11 @@ def smoke(app, windows):
                      reasoning_output_tokens=10, total_tokens=500)
         lines = [
             ("session_meta", dict(id=key, timestamp=timestamp, originator="codex_cli_rs")),
+            ("event_msg", dict(type="task_started", turn_id="synthetic-turn")),
             ("turn_context", dict(model="gpt-5")),
             ("event_msg", dict(type="user_message", message="private test message")),
             ("event_msg", dict(type="token_count", info=dict(total_token_usage=usage, last_token_usage=usage))),
+            ("event_msg", dict(type="task_complete", turn_id="synthetic-turn", duration_ms=3000)),
         ]
         log = sessions / f"rollout-2026-03-01T12-00-00-{key}.jsonl"
         log.write_text("".join(json.dumps(dict(timestamp=timestamp, type=t, payload=p))+"\n"
@@ -65,6 +67,11 @@ def smoke(app, windows):
                     assert "private test message" not in setup and key not in setup
                     first = json.loads((root / "data" / "local.json").read_bytes())
                     assert first["totals"]["totalTokens"] == 500
+                    request = urllib.request.Request(url + "/api/worktime", headers={"X-Ledger-Token": token})
+                    with local.open(request, timeout=10) as response:
+                        history = json.load(response)
+                    assert history["totalMs"] == 3000 and len(history["tasks"]) == 1
+                    assert "private test message" not in json.dumps(history)
                     data = post("scan")
                     assert data["collector"] == dict(kind="bundled", version=MANIFEST["dependencies"]["ccusage"])
                     assert not data["settings"]["remote"]

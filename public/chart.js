@@ -1,4 +1,15 @@
 import {t,language} from './i18n.js';
+const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+export const dateStr=value=>calendar.format(value);
+export function startDate(range,now=Date.now()){
+  const date=new Date(dateStr(now)+'T00:00:00Z');
+  if(range==='week')date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);
+  else if(range==='month')date.setUTCDate(1);
+  else if(range==='30')date.setUTCDate(date.getUTCDate()-29);
+  else return '0000-00-00';
+  return date.toISOString().slice(0,10);
+}
+
 const number = new Intl.NumberFormat('en-US');
 
 export function series(rows) {

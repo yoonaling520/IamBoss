@@ -104,6 +104,45 @@
       <label><input type="checkbox" id="demoOnly"> 独立演示</label>
       <p>本机任务自动分配 · 悬停查看任务，双击员工打开 Codex</p>
     </div>
+    <section id="hours" aria-labelledby="hoursHeading">
+      <div class="hours-head">
+        <div class="hours-main">
+          <h2 id="hoursHeading"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>工作室总工时</h2>
+          <strong id="hoursTotal">—</strong>
+          <span id="hoursCount"></span>
+        </div>
+        <div class="hours-filters">
+          <select id="hoursDevice" aria-label="工时设备" hidden></select>
+          <div id="hoursRange" role="group" aria-label="工时范围">
+            <button data-period="week" aria-pressed="false">本周</button>
+            <button data-period="month" aria-pressed="false">本月</button>
+            <button data-period="30" aria-pressed="false">近30天</button>
+            <button data-period="all" aria-pressed="true">全部</button>
+          </div>
+        </div>
+      </div>
+      <div class="hours-options">
+        <p>北京时间 · 并行任务分别累加，包含等待。跨期任务仅计所选时段。</p>
+        <button id="hoursSync" hidden>同步 GitHub</button>
+        <button id="hoursSetup" data-jump="settings">配置工时同步</button>
+        <button id="hoursFilter" hidden></button>
+        <div id="hoursModes" role="group" aria-label="工时明细">
+          <button data-mode="tasks" aria-pressed="true">按任务</button>
+          <button data-mode="sessions" aria-pressed="false">按会话</button>
+        </div>
+      </div>
+      <p id="hoursNotice" role="status" hidden></p>
+      <div class="hours-grid hours-columns" id="hoursColumns" hidden>
+        <span id="hoursSubject"></span>
+        <button id="hoursDate"></button>
+        <span id="hoursState"></span>
+        <button id="hoursDuration"></button>
+      </div>
+      <ul id="hoursList"></ul>
+      <div id="hoursPages" hidden>
+        <button id="hoursPrev">上一页</button><span id="hoursPage"></span><button id="hoursNext">下一页</button>
+      </div>
+    </section>
   </div>
 </section>
 <aside id="detail" hidden aria-label="员工详情"><button id="closeDetail" aria-label="关闭">×</button>
@@ -113,7 +152,9 @@
 <div id="sessionTip" role="tooltip" hidden><small></small><strong></strong><p></p><span>双击打开 Codex ↗</span></div>
 <div id="models" class="page" hidden><div class="panel"><div class="panel-head"><div><h2>分模型统计</h2><small>已加载设备 · 当前日期范围</small></div><button id="exportCsv" class="secondary">导出 CSV</button></div><div class="table-wrap"><table><thead><tr><th>模型</th><th>总 Token</th><th>缓存输入</th><th>非缓存输入</th><th>输出</th><th>推理</th><th>Fast Token</th><th>标记</th></tr></thead><tbody id="modelTable"></tbody></table></div><p class="footnote">Fallback 为 ccusage 模型/价格推断标记，不能据此判断服务端是否降级。Fast 为日志标注，不代表计费已使用 Fast 单价。</p></div></div>
 <div id="devices" class="page" hidden><div class="panel"><div class="panel-head"><div><h2>设备快照</h2><small>同一设备 ID 只保留较新统计</small></div><button id="import" class="secondary">导入本机 JSON</button><input type="file" id="importFile" accept=".json,.txt,.md" hidden></div><div id="deviceCards" class="devicecards"></div></div><div class="panel pad"><h2>GitHub 同步状态</h2><div id="syncInfo">未配置</div><p class="footnote">同步包含日期、模型及数值统计、设备 ID 和名称，不包含任何对话文本、日志、项目路径、凭证。请仅使用专用私有仓库。跨设备重复会话尚不能可靠识别。</p><button class="secondary" data-jump="settings">配置 GitHub</button></div></div>
-<div id="settings" class="page" hidden><form class="panel settings-form" id="settingsForm"><h2>本机设置</h2><label>设备名称<input id="label" maxlength="60" required></label><label>GitHub 私有仓库地址<input id="remote" placeholder="git@github.com:用户名/iamboss-data.git"></label><label class="check"><input id="privateConfirm" type="checkbox"> 我确认仓库为我控制的专用私有仓库</label><label class="check"><input id="autoSync" type="checkbox"> 每次刷新本机后自动同步</label><div><strong id="collectorInfo"></strong><p class="footnote">本机采集采用离线定价，已关闭 ccusage 遥测。</p>
+<div id="settings" class="page" hidden><form class="panel settings-form" id="settingsForm"><h2>本机设置</h2><label>设备名称<input id="label" maxlength="60" required></label><label>GitHub 私有仓库地址<input id="remote" placeholder="git@github.com:用户名/iamboss-data.git"></label><label class="check"><input id="privateConfirm" type="checkbox"> 我确认仓库为我控制的专用私有仓库</label><label class="check"><input id="autoSync" type="checkbox"> 每次刷新本机后自动同步</label><label class="check"><input type="checkbox" id="syncHours"> 同步已结束任务的工时</label>
+<p class="footnote">会将任务起止时间、耗时、状态和代号写入私有仓库历史。不同步会话标题、原始 ID 或消息。请在每台设备分别开启。</p>
+<div><strong id="collectorInfo"></strong><p class="footnote">本机采集采用离线定价，已关闭 ccusage 遥测。</p>
 <div id="fallback"><label class="check"><input id="allowDownload" type="checkbox"> 允许 npx 下载指定版本的 ccusage</label>
 <p class="footnote">默认仅使用 npm 缓存。没有缓存时，可开启下载并保存设置后刷新，或改用便携版。</p></div></div><label>本地数据目录<code id="dataPath"></code></label><button type="submit" class="primary">保存设置</button></form><button class="exit" id="stop">停止应用</button></div>
 

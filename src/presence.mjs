@@ -2,12 +2,13 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-const rollout = /^rollout-.*-([a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})\.jsonl$/i;
-const staleAfter = 30 * 60_000;
+// Some rollout names have a second UUID suffix. The first is the thread ID.
+const rollout = /^rollout-.*-([a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})(?:_[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})?\.jsonl$/i;
+export const staleAfter = 30 * 60_000;
 const clean = (text, length) => typeof text === 'string'
   ? Array.from(text.slice(0, 1024).replace(/\s+/g, ' ').trim()).slice(0, length).join('') : '';
 
-async function* sessions(dir) {
+export async function* sessions(dir) {
   for (const entry of await fs.readdir(dir, {withFileTypes:true})) {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory() && /^\d{2,4}$/.test(entry.name)) yield* sessions(file);
@@ -47,7 +48,7 @@ async function* backwards(handle, end, start) {
   if (length && parts.length) yield line();
 }
 
-function userText(event) {
+export function userText(event) {
   const p = event.payload;
   if (event.type === 'event_msg' && p?.type === 'user_message') return clean(p.message, 100);
   if (event.type !== 'response_item' || p?.role !== 'user' || !Array.isArray(p.content)) return '';

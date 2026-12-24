@@ -28,6 +28,11 @@ test('isolated dashboard: access checks, settings, import and stop', {timeout:20
   });
   assert.equal((await fetch(url+'/api/state')).status,403);
   assert.equal((await fetch(url+'/api/presence')).status,403);
+  assert.equal((await fetch(url+'/api/worktime')).status,403);
+  assert.equal((await fetch(url+'/api/worktime?preview=fake')).status,403);
+  const hours=await fetch(url+'/api/worktime',{headers});
+  assert.equal(hours.headers.get('cache-control'),'no-store');
+  assert.deepEqual((await hours.json()).tasks,[]);
   assert.equal((await (await fetch(url+'/api/presence',{headers})).json()).available,false);
   assert.equal((await fetch(url+'/studio/presence.js')).status,200);
   assert.equal((await post('stop',{},'https://example.com')).status,403);
@@ -41,7 +46,7 @@ test('isolated dashboard: access checks, settings, import and stop', {timeout:20
   assert.match(await (await fetch(url)).text(),/<html lang="en" data-theme="dark">/);
   assert.equal((await fetch(url+'/app.js')).status,200);
   assert.equal((await fetch(url+'/style.css')).status,200);
-  for(const file of ['i18n.js','chart.js','studio/scene.js','studio/state-machine.js','studio/renderer.js','studio/room.js','studio/events.js','studio/sprites.js']){
+  for(const file of ['i18n.js','chart.js','studio/scene.js','studio/worktime.js','studio/state-machine.js','studio/renderer.js','studio/room.js','studio/events.js','studio/sprites.js']){
     const result=await fetch(url+'/'+file);
     assert.match(result.headers.get('content-type'),/^text\/javascript/);
   }
@@ -55,9 +60,14 @@ test('isolated dashboard: access checks, settings, import and stop', {timeout:20
   }
   const remote='git@github.com:example/usage.git';
   assert.equal((await (await post('settings',{remote})).json()).error.includes('私有仓库'),true);
+  assert.equal((await post('settings',{syncHours:true})).ok,false);
+  const optIn=await (await post('settings',{label:'test',remote,confirmPrivate:true,syncHours:true})).json();
+  assert.equal(optIn.settings.syncHours,true);
+  assert.equal((await post('settings',{remote:'git@github.com:yoonaling520/IamBoss.git',confirmPrivate:true})).ok,false);
   const label='测试设备';
   const saved=await (await post('settings',{label})).json();
   assert.equal(saved.settings.label,label);
+  assert.equal(saved.settings.syncHours,false);
   assert.equal(saved.busy,false);
   const report={daily:[{date:'2026-12-23',outputTokens:5,prompt:'private'}]};
   const imported=await (await post('import',{report})).json();

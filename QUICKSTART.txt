@@ -12,6 +12,7 @@ IamBoss  |  快速启动
 请阅读解压目录中的 AGENTS.md，用 --setup 帮我启动并验证 IamBoss。保留已有数据，只在本机运行。
 
 本包已包含 Node.js 和 ccusage。请勿通过屏幕分享泄露真实会话预览。
+在「像素工作室」查看工时，按时间或设备筛选。跨设备统计须在每台设备的设置中开启「同步已结束任务的工时」，保存后同步 GitHub。任务内容留在原设备。
 第一次启动后，data 文件夹会包含本机私有数据。分享应用请使用原始 ZIP。
 跨设备同步为可选功能，需要安装 Git 并自行配置单独的私有仓库。
 更新前先停止应用并备份 data。仅在同一台设备上迁移自己的 data。
@@ -29,6 +30,7 @@ IamBoss  |  Quick start
 Agent setup: Read AGENTS.md and run the launcher with --setup to verify local collection.
 
 Node.js and ccusage are included. Live previews can contain private text.
+In Pixel Studio, filter time by period and device. For cross-device totals, enable time sync in Settings on each computer, save and sync GitHub. Task text stays local.
 Share only the original ZIP. The data folder is private and device-specific.
 Optional sync requires Git and a dedicated private repository.
 Stop the app and back up data before upgrading on the same device.

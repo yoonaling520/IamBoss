@@ -9,6 +9,7 @@ runtime/
 __pycache__/
 *.jsonl
 iamboss-devices/
+iamboss-hours/
 *.csv
 *.pfx
 *.p12

@@ -93,6 +93,14 @@ Dates use `Asia/Shanghai`. Reasoning tokens are included in output. API costs ar
 
 **Read the signals.** Up to three sessions appear at once. Additional sessions take the next free desk. Typing signals an active turn. More specific actions are available in demo mode. Unknown task metrics appear as `—`. A session that stops writing logs for 30 minutes may release its seat.
 
+### Total studio time
+
+Open **Pixel Studio** and scroll below the desks. Select **Week**, **Month**, **Last 30 days** or **All time** independently of Overview. Weeks start on Monday in Beijing time. Only the portion of a task within the selected period counts. **Tasks** shows the start time, status and duration of each turn. Expand a local row to preview the first recognized user message (up to 100 characters) and reopen the conversation. **Sessions** groups turns by conversation. Select a session to see its turns, or sort by start time or duration.
+
+- Elapsed time includes waiting within a turn. Two concurrent ten-minute tasks contribute twenty minutes. Idle time between turns is excluded.
+- Recorded durations take priority over timestamp differences. Interrupted turns count until the interruption. Live turns tick up until completion. A missing end event after 30 minutes of inactivity marks a turn incomplete and excludes it from the total.
+- The history includes available archives on this device, deduplicates turn IDs and excludes subagents and demos. Time sync is off by default. Demo only hides the history.
+
 ## Sync across devices
 
 Sync is optional. Install Git on each computer and configure SSH or HTTPS credentials.
@@ -102,7 +110,9 @@ Sync is optional. Install Git on each computer and configure SSH or HTTPS creden
 3. Confirm that the repository is private and save. Optionally enable **Sync automatically after each local refresh**.
 4. Refresh and sync both devices. Click **Sync GitHub** on the first device again to fetch the second snapshot.
 
-Only the latest snapshot per device ID counts. A session copied between devices may count twice. Live coworkers reflect local activity only.
+Only the latest snapshot per device ID counts. Token usage for a session copied between devices may count twice. Live coworkers reflect local activity only.
+
+**Time sync** is optional. Enable **Sync time for completed and interrupted tasks** and save on each computer. Sync each device and sync the first one again. With automatic sync enabled, a successful local refresh or report import triggers sync. There is no background timer. The studio can show all devices or just one. Finished and interrupted turns are stored separately in `iamboss-hours/` and deduplicated by turn identifier. Remote entries show the device name and a session code. Open the original device to see titles or messages. Active tasks count locally only. Disabling this option leaves existing Git history intact.
 
 ## Privacy
 
@@ -110,6 +120,7 @@ Only the latest snapshot per device ID counts. A session copied between devices 
 | --- | --- |
 | Session titles, message previews and session IDs | Read from local `CODEX_HOME` (default `~/.codex`) for the interface. Excluded from usage snapshots. |
 | Dates, models, service tiers, token counts, estimates and device metadata | Saved under `data/`. Optional sync also retains these fields in private Git history. |
+| Task start, end, duration, status and hashed session and turn IDs | Optional time sync retains these in private Git history. The codes can link matching tasks. |
 | Repository address, sync status, language and theme | Stored locally. System Git manages authentication. |
 | CSV exports | Saved by the browser to your chosen location. |
 

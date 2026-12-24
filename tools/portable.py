@@ -28,8 +28,8 @@ FILES = [
     "package.json", "QUICKSTART.txt", "THIRD_PARTY.md", "AGENTS.md",
     "public/index.html", "public/style.css", "public/app.js", "public/chart.js",
     "public/i18n.js", "public/assets/brand/house.png", "public/studio/presence.css",
-    *[f"src/{x}.mjs" for x in "collector model presence server sync".split()],
-    *[f"public/studio/{x}.js" for x in "events presence renderer room scene sprites state-machine".split()],
+    *[f"src/{x}.mjs" for x in "collector model presence server sync worktime".split()],
+    *[f"public/studio/{x}.js" for x in "events presence renderer room scene sprites state-machine worktime".split()],
     *[f"public/assets/studio/{x}.png" for x in "cat city furniture motion poses staff walk".split()],
 ]
 

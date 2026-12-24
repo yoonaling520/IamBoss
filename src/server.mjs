@@ -7,9 +7,10 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {collect,collectorInfo} from './collector.mjs';
 import {createPresence} from './presence.mjs';
-const presence=createPresence();
+import {createWorktime,hoursSnapshot,mergeHours,validHoursSnapshot} from './worktime.mjs';
+const presence=createPresence(),worktime=createWorktime();
 import {normalizeReport,validSnapshot,mergeSnapshots} from './model.mjs';
-import {validateRemote,syncSnapshots} from './sync.mjs';
+import {validateRemote,syncDeviceData} from './sync.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),data=path.join(root,'data');
 await fs.mkdir(data,{recursive:true});
 const read=async(name,fallback)=>{try{return JSON.parse(await fs.readFile(path.join(data,name),'utf8'))}catch(e){if(e.code==='ENOENT')return fallback;throw e}};
@@ -26,6 +27,7 @@ let displayWrite=Promise.resolve();
 let settings=await read('settings.json',null);
 if(!settings){settings={deviceId:randomUUID(),label:os.platform()==='darwin'?'Mac':os.platform()==='win32'?'Windows':'Local device',remote:'',autoSync:false,allowDownload:false};await write('settings.json',settings)}
 let local=await read('local.json',null),remote=await read('peers.json',[]),busy=false,lastSync=await read('sync-status.json',null);
+let timePeers=settings.syncHours?(await read('hours-peers.json',[])).map(validHoursSnapshot):[];
 const secret=randomBytes(24).toString('hex');
 let addr;
 function state(){return {collector:collectorInfo(),settings,localId:settings.deviceId,snapshots:mergeSnapshots(local,remote),lastSync,busy,dataPath:data}}
@@ -45,11 +47,26 @@ async function saveReport(report){
   await write('local.json',next);
   local=next;
 }
-async function sync(){if(!settings.remote)return;try{remote=await syncSnapshots(data,settings.remote,local);await write('peers.json',remote);lastSync={ok:true,at:new Date().toISOString(),message:'同步完成'};await write('sync-status.json',lastSync)}catch(e){lastSync={ok:false,at:new Date().toISOString(),message:e.message};await write('sync-status.json',lastSync);throw e}}
+async function sync(){
+  if(!settings.remote)return;
+  try{
+    validateRemote(settings.remote);
+    const hours=settings.syncHours?hoursSnapshot(settings,await worktime()):null;
+    const result=await syncDeviceData(data,settings.remote,local,hours);
+    remote=result.usage;
+    timePeers=result.worktime;
+    await write('peers.json',remote);
+    if(hours)await write('hours-peers.json',timePeers);
+    lastSync={ok:true,at:new Date().toISOString(),message:'同步完成'};
+  }catch(e){
+    lastSync={ok:false,at:new Date().toISOString(),message:e.message};
+    throw e;
+  }finally{await write('sync-status.json',lastSync)}
+}
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png'};
 // Only ship the dashboard bundle. In particular, never serve the sibling data directory.
 const assets=new Set([
-  '/studio/presence.js','/studio/presence.css',
+  '/studio/presence.js','/studio/presence.css','/studio/worktime.js',
   '/app.js','/chart.js','/i18n.js','/style.css','/assets/brand/house.png',
   ...['scene','state-machine','renderer','events','sprites','room'].map(name=>'/studio/'+name+'.js'),
   ...['staff','poses','motion','cat','furniture','city','walk'].map(name=>'/assets/studio/'+name+'.png')
@@ -71,6 +88,11 @@ const server=http.createServer(async(req,res)=>{
       return;
     }
     if(req.headers['x-ledger-token']!==secret){response(res,{error:'Unauthorized'},403);return}
+    if(req.method==='GET'&&url.pathname==='/api/worktime'){
+      const preview=url.searchParams.get('preview');
+      const result=await worktime(preview);
+      response(res,preview===null?mergeHours(result,settings,timePeers):result);return
+    }
     if(req.method==='GET'&&url.pathname==='/api/presence'){response(res,await presence());return}
     if(req.method==='GET'&&url.pathname==='/api/state'){response(res,state());return}
     if(req.method!=='POST'||req.headers.origin!=='http://'+addr){response(res,{error:'Request denied'},403);return}
@@ -91,8 +113,13 @@ const server=http.createServer(async(req,res)=>{
       const b=await body(req);
       if(url.pathname==='/api/settings'){
         const newRemote=validateRemote(b.remote);
+        if(b.syncHours&&!newRemote)throw Error('请先配置私有仓库。');
         if(newRemote&&b.confirmPrivate!==true)throw Error('请确认仓库是你控制的私有仓库。');
-        const next={...settings,label:String(b.label||'').trim().slice(0,60)||'Device',remote:newRemote,autoSync:!!b.autoSync&&!!newRemote,allowDownload:!!b.allowDownload};
+        const next={...settings,label:String(b.label||'').trim().slice(0,60)||'Device',remote:newRemote,syncHours:!!b.syncHours&&!!newRemote,autoSync:!!b.autoSync&&!!newRemote,allowDownload:!!b.allowDownload};
+        if(newRemote!==settings.remote||!next.syncHours){
+          await write('hours-peers.json',[]);
+          timePeers=[];
+        }
         if(newRemote!==settings.remote){
           await write('peers.json',[]);
           await write('sync-status.json',null);

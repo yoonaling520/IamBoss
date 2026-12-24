@@ -2,11 +2,13 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {run} from './collector.mjs';
+import {validHoursSnapshot} from './worktime.mjs';
 import {validSnapshot} from './model.mjs';
 export function validateRemote(v){
   const value=String(v||'').trim();
   if(!value)return '';
   if(!/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\.git)?\/?$/.test(value))throw Error('请输入 GitHub SSH 或 HTTPS 仓库地址，不要在 URL 内嵌令牌。');
+  if(/[:\/]yoonaling520\/iamboss(?:\.git)?\/?$/i.test(value))throw Error('请勿将数据同步到公开的代码仓库。');
   return value;
 }
 const git=(cwd,args)=>run('git',['-c','user.name=IamBoss','-c','user.email=iamboss@local.invalid',...args],{cwd,timeout:90000,env:{GIT_TERMINAL_PROMPT:'0'}});
@@ -28,18 +30,19 @@ async function updateBranch(repo){
   }
 }
 
-async function commitSnapshot(repo, snapshot){
-  const safe=validSnapshot(snapshot);
-  const file='iamboss-devices/'+safe.deviceId+'.json';
+async function commitSnapshot(repo, snapshot, folder, validate){
+  const safe=validate(snapshot);
+  const file=folder+'/'+safe.deviceId+'.json';
   const dest=path.join(repo,file);
   let previous=null;
   try{
     const stat=await fs.lstat(dest);
     if(!stat.isFile()||stat.size>32*1024*1024)throw Error('本机快照路径异常，已停止同步。');
     previous=await fs.readFile(dest);
-    const old=validSnapshot(JSON.parse(previous));
+    const old=validate(JSON.parse(previous));
     if(old.deviceId!==safe.deviceId)throw Error('快照设备 ID 与文件名不匹配。');
     if(Date.parse(old.updatedAt)>Date.parse(safe.updatedAt))return;
+    if(folder==='iamboss-hours'&&old.label===safe.label&&JSON.stringify(old.tasks)===JSON.stringify(safe.tasks))return;
   }catch(e){if(e.code!=='ENOENT')throw e}
   const bytes=Buffer.from(JSON.stringify(safe,null,2)+'\n');
   if(previous?.equals(bytes))return;
@@ -62,6 +65,9 @@ async function commitSnapshot(repo, snapshot){
   }
 }
 export async function syncSnapshots(root,remote,snapshot){
+  return (await syncDeviceData(root,remote,snapshot,null)).usage;
+}
+export async function syncDeviceData(root,remote,snapshot,hours){
   if(!remote)throw Error('尚未配置专用私有仓库。');
   const repo=path.join(root,'sync-repo');
   if(!await exists(path.join(repo,'.git'))){
@@ -75,19 +81,25 @@ export async function syncSnapshots(root,remote,snapshot){
   const dirty=(await git(repo,['status','--porcelain'])).trim();
   if(dirty)throw Error('同步仓库存在未提交修改，请在 data/sync-repo 中检查后重试。');
   await updateBranch(repo);
-  const dir=path.join(repo,'iamboss-devices');
-  await fs.mkdir(dir,{recursive:true});
-  if(!(await fs.lstat(dir)).isDirectory())throw Error('设备目录必须是普通目录，不能使用链接。');
-  if(snapshot){
-    await commitSnapshot(repo,snapshot);
-    await git(repo,['push','-u','origin','HEAD']);
+  const sets=[['iamboss-devices',snapshot,validSnapshot]];
+  if(hours)sets.push(['iamboss-hours',hours,validHoursSnapshot]);
+  for(const [folder,value,validate] of sets){
+    const dir=path.join(repo,folder);
+    await fs.mkdir(dir,{recursive:true});
+    if(!(await fs.lstat(dir)).isDirectory())throw Error('设备目录必须是普通目录，不能使用链接。');
+    if(value)await commitSnapshot(repo,value,folder,validate);
   }
+  if(snapshot||hours)await git(repo,['push','-u','origin','HEAD']);
+  const [usage,worktime=[]]=await Promise.all(sets.map(([folder,,validate])=>readSnapshots(path.join(repo,folder),validate)));
+  return {usage,worktime};
+}
+async function readSnapshots(dir,validate){
   const results=[];
   for(const name of await fs.readdir(dir)){
     if(!/^[0-9a-f-]{36}\.json$/i.test(name))continue;
     const p=path.join(dir,name),st=await fs.lstat(p);
     if(!st.isFile()||st.size>32*1024*1024)continue;
-    try{const s=validSnapshot(JSON.parse(await fs.readFile(p,'utf8')));if(name===s.deviceId+'.json')results.push(s)}catch{/* ignore malformed peer files */}
+    try{const s=validate(JSON.parse(await fs.readFile(p,'utf8')));if(name===s.deviceId+'.json')results.push(s)}catch{/* ignore malformed peer files */}
   }
   return results;
 }
