@@ -1,3 +1,11 @@
+#activeCount {
+  position:absolute;left:0;top:calc(50% - 1.55em);min-width:1.45em;
+  padding:0 .28em;line-height:1.45;border-radius:1em;color:white;background:var(--action);
+  box-shadow:0 0 0 2px var(--paper);font-size:.68em;font-variant-numeric:tabular-nums;
+}
+@media(max-width:660px){
+  #activeCount {left:calc(50% + .45em);top:.22em}
+}
 #sessionTip {
   position:fixed;z-index:8;pointer-events:none;
   width:min(20rem,calc(100vw - 20px));padding:.8rem 1rem;

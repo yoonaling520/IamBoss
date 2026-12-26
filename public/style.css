@@ -288,3 +288,13 @@ html:lang(en) #range button{padding:0 .77em}
  .hours-preview{padding:.65rem .5rem}
  #hoursPages{justify-content:center}
 }
+
+.prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:1.35rem 0}
+.prices div{border-left:2px solid var(--line);padding-left:.85rem}
+.prices dt{font-size:.84rem;color:var(--muted)}
+.prices dd{font-size:1.25rem;font-weight:650;margin-top:.32rem;overflow-wrap:anywhere}
+.prices div:first-child{border-color:var(--blue);color:var(--blue)}
+#models table{font-size:.82rem}
+#modelTable td:first-child,#models th:first-child{position:sticky;left:0;background:var(--paper)}
+#models th:first-child{background:var(--surface)}
+@media(max-width:760px){.prices{grid-template-columns:repeat(2,minmax(0,1fr))}}

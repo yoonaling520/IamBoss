@@ -25,10 +25,10 @@ LOCK = json.loads((ROOT / "package-lock.json").read_bytes())["packages"]
 # Never walk the checkout. In particular, data/, credentials, fixtures, caches,
 # local screenshots, npm install state and .git/ must never enter a release.
 FILES = [
-    "package.json", "QUICKSTART.txt", "THIRD_PARTY.md", "AGENTS.md",
+    "package.json", "QUICKSTART.txt", "THIRD_PARTY.md", "AGENTS.md", "src/sidebar.ps1",
     "public/index.html", "public/style.css", "public/app.js", "public/chart.js",
     "public/i18n.js", "public/assets/brand/house.png", "public/studio/presence.css",
-    *[f"src/{x}.mjs" for x in "collector model presence server sync worktime".split()],
+    *[f"src/{x}.mjs" for x in "collector context desktop model presence pricing server sync worktime".split()],
     *[f"public/studio/{x}.js" for x in "events presence renderer room scene sprites state-machine worktime".split()],
     *[f"public/assets/studio/{x}.png" for x in "cat city furniture motion poses staff walk".split()],
 ]

@@ -78,7 +78,7 @@ export function createStudio(readPresence,notify){
     $('zoom').textContent=t(zoom?'适应窗口':'放大场景');
     $('control').querySelector('p').textContent=t(people===simulation
       ?'选择员工，再播放完整流程或单个动作。'
-      :'本机任务自动分配 · 悬停查看任务，双击员工打开 Codex');
+      :'悬停查看对话 · 双击 Codex 工位打开原会话');
     stage.dataset.demoLabel=t('演示');
     presence?.localize();
     lastDetails='';
@@ -97,11 +97,11 @@ export function createStudio(readPresence,notify){
   function details(state){
     const worker=people[selected],task=worker.task;
     const session=worker.session;
-    const elapsed=session?Math.max(0,Math.floor((Date.now()-session.started)/1000)):task?Math.floor(time-task.started):0;
+    const elapsed=session?.started?Math.max(0,Math.floor((Date.now()-session.started)/1000)):task?Math.floor(time-task.started):0;
     const text=[
-      ['当前状态',session?t('Codex · 进行中'):t(labels[state.state])+(task?.source==='demo'?' · '+t('演示'):'')],
+      ['当前状态',session?t(session.source==='chatgpt'?'ChatGPT · 桌面活动':'Codex · 进行中'):t(labels[state.state])+(task?.source==='demo'?' · '+t('演示'):'')],
       [session?'会话':'当前任务',session?.title||(task?.source==='demo'?t(task.title):task?.title)||'—'],['使用模型',task?.model||'—'],
-      ['已运行时间',session||task?t('{0} 分 {1} 秒',Math.floor(elapsed/60),elapsed%60):'—'],
+      ['已运行时间',session?.source==='chatgpt'?'—':session||task?t('{0} 分 {1} 秒',Math.floor(elapsed/60),elapsed%60):'—'],
       ['Token 消耗',task?.tokens?.toLocaleString('en-US')??'—'],
       ['等效费用',task?.costUSD==null?'—':'$'+task.costUSD.toFixed(2)]
     ];
@@ -130,7 +130,7 @@ export function createStudio(readPresence,notify){
         const worker=people[id],p=worker.sample(time);
         p.seated=worker.task&&time-worker.task.entered>=5;
         states[id]=p;
-        const text=worker.session?t('Codex · 工作中'):(worker.task?.source==='demo'?t('演示')+' · ':'')+t(labels[p.state]);
+        const text=worker.session?t(worker.session.source==='chatgpt'?'ChatGPT · 桌面活动':'Codex · 工作中'):(worker.task?.source==='demo'?t('演示')+' · ':'')+t(labels[p.state]);
         const label=buttons[id].querySelector('small');
         if(label.textContent!==text)label.textContent=text;
         const target=targets[id];

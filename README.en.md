@@ -81,7 +81,15 @@ After installation the launcher scripts also work. Source builds use the pinned 
 
 </details>
 
-Dates use `Asia/Shanghai`. Reasoning tokens are included in output. API costs are offline estimates from ccusage. Consult the provider for actual charges. Fallback indicates an inferred model or price. Fast reflects the service tier recorded in logs.
+Dates use `Asia/Shanghai`. Reasoning tokens are included in output. Fallback indicates an inferred model or price. Fast reflects the service tier recorded in logs.
+
+### How pricing works
+
+In **Model analysis**, compare the API equivalent with the original ccusage estimate for any period. The total already includes Fast and long-context premiums. Export the amounts and estimate flags per model as CSV. Consult the provider for actual charges, subscription usage and historical invoices.
+
+- v0.3.0 recalculates local and synced history from token counts with a [versioned local rate card](src/pricing.mjs) based on [OpenAI API pricing](https://developers.openai.com/api/docs/pricing) and model documentation. Each period uses the same rate card. The original estimate is preserved. Repeated sync does not compound premiums.
+- Above 272,000 input tokens in a single request, including cache reads, eligible models use long rates for the full request. Fast premiums are calculated against Standard for that context length. For GPT-6.3 Astra, 50,000 uncached input, 50,000 cached input and 10,000 output tokens cost $0.82 at Standard or $1.64 at Fast.
+- Refresh and sync each source device to add verified context splits. Only aggregates are shared. Missing request details use short rates, unknown tiers use Standard, and cache writes assume 30 minutes. Legacy DeepSeek V4 Flash uses a historical estimate. Unsupported rates or inconsistent model totals retain the original daily or weekly estimate.
 
 ## Pixel Studio
 
@@ -92,6 +100,8 @@ Dates use `Asia/Shanghai`. Reasoning tokens are included in output. API costs ar
 **Try the animation.** Open **Pixel Studio**, turn on **Demo only**, select **Assistant B** and click **Run demo**. She runs in with a stack of papers, takes her seat after about five seconds and leaves after tidying up. Switch back to Overview to watch the same scene. Demos run locally and consume no tokens.
 
 **Read the signals.** Up to three sessions appear at once. Additional sessions take the next free desk. Typing signals an active turn. More specific actions are available in demo mode. Unknown task metrics appear as `—`. A session that stops writing logs for 30 minutes may release its seat.
+
+**ChatGPT desktop tasks.** The navigation count includes chats waiting for a desk. The studio reads the local desktop status database in read-only mode. On Windows with the default Codex home, it also checks accessibility indicators in the ChatGPT sidebar and reads titles only for working items. Some chats enter the database only after completion. Unloaded sidebar items, identical titles or absent signals can cause missed activity. Desktop-only signals appear as **ChatGPT · Desktop activity**. They supply no reliable duration, stay out of Codex hours and usage, and never sync to GitHub. Demo only pauses detection.
 
 ### Total studio time
 

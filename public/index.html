@@ -28,7 +28,7 @@
   <button class="brand" data-jump="overview"><img src="/assets/brand/house.png" alt="IamBoss"></button>
   <nav aria-label="主导航">
     <button data-page="overview" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-overview"/></svg>总览</button>
-    <button data-page="studio"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-studio"/></svg>像素工作室</button>
+    <button data-page="studio"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-studio"/></svg>像素工作室<span id="activeCount" hidden></span></button>
     <button data-page="models"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-models"/></svg>模型分析</button>
     <button data-page="devices"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-devices"/></svg>设备与同步</button>
     <button data-page="settings"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-settings"/></svg>设置</button>
@@ -52,7 +52,7 @@
     <button data-range="week">本周</button><button data-range="month" aria-pressed="true">本月</button><button data-range="30">近30天</button><button data-range="all">全部</button>
   </div>
   <div id="studioTools" hidden>
-    <span id="presenceStatus">正在连接 Codex</span><button id="zoom" title="放大后可横向滚动">放大场景</button><button class="primary" id="startDemo">派活演示</button>
+    <span id="presenceStatus">正在连接工作室</span><button id="zoom" title="放大后可横向滚动">放大场景</button><button class="primary" id="startDemo">派活演示</button>
   </div>
 </header>
 <div id="message" role="status" hidden></div>
@@ -99,10 +99,12 @@
   </div>
   <div id="studio" class="page" hidden>
     <div id="crew"></div>
+    <p id="waitingList" class="footnote" hidden></p>
+    <p id="desktopStatus" class="footnote" hidden></p>
     <div id="control"><label>演示动作<select id="action"><option value="auto">完整任务流程</option><option value="analyze">分析需求</option><option value="code">编写代码</option><option value="search">搜索资料</option><option value="confirm">等待确认</option><option value="failed">执行失败</option><option value="success">执行成功</option><option value="finish">结束任务</option></select></label>
       <button id="apply">播放动作</button><button id="reset">结束演示</button>
       <label><input type="checkbox" id="demoOnly"> 独立演示</label>
-      <p>本机任务自动分配 · 悬停查看任务，双击员工打开 Codex</p>
+      <p>悬停查看对话 · 双击 Codex 工位打开原会话</p>
     </div>
     <section id="hours" aria-labelledby="hoursHeading">
       <div class="hours-head">
@@ -150,7 +152,18 @@
   <div id="liveDetail" hidden><p></p><a>在 Codex 中打开 ↗</a></div>
   <button id="assign" class="primary">派活演示</button></aside>
 <div id="sessionTip" role="tooltip" hidden><small></small><strong></strong><p></p><span>双击打开 Codex ↗</span></div>
-<div id="models" class="page" hidden><div class="panel"><div class="panel-head"><div><h2>分模型统计</h2><small>已加载设备 · 当前日期范围</small></div><button id="exportCsv" class="secondary">导出 CSV</button></div><div class="table-wrap"><table><thead><tr><th>模型</th><th>总 Token</th><th>缓存输入</th><th>非缓存输入</th><th>输出</th><th>推理</th><th>Fast Token</th><th>标记</th></tr></thead><tbody id="modelTable"></tbody></table></div><p class="footnote">Fallback 为 ccusage 模型/价格推断标记，不能据此判断服务端是否降级。Fast 为日志标注，不代表计费已使用 Fast 单价。</p></div></div>
+<div id="models" class="page" hidden><div class="panel">
+  <div class="panel-head"><div><h2>分模型统计</h2><small>已加载设备 · 当前日期范围</small></div><button id="exportCsv" class="secondary">导出 CSV</button></div>
+  <dl class="prices">
+    <div><dt>等效 API 费用</dt><dd id="priceTotal">—</dd></div>
+    <div><dt>其中 Fast 加价</dt><dd id="priceFast">—</dd></div>
+    <div><dt>长上下文加价</dt><dd id="priceLong">—</dd></div>
+    <div><dt>ccusage 原估价</dt><dd id="priceOriginal">—</dd></div>
+  </dl>
+  <div class="table-wrap"><table><thead><tr><th>模型</th><th>等效费用</th><th>Fast 加价</th><th>长上下文加价</th><th>总 Token</th><th>Fast Token</th><th>缓存输入</th><th>非缓存输入</th><th>输出</th><th>推理</th><th>标记</th></tr></thead><tbody id="modelTable"></tbody></table></div>
+  <p id="priceInfo" class="footnote"></p>
+  <p class="footnote">加价已计入总额。单次输入含缓存超过 272,000 Token 时按长上下文估价。缺少请求明细时按短上下文估算，未知档位采用标准价。Fallback 表示 ccusage 推断了模型或价格。</p>
+</div></div>
 <div id="devices" class="page" hidden><div class="panel"><div class="panel-head"><div><h2>设备快照</h2><small>同一设备 ID 只保留较新统计</small></div><button id="import" class="secondary">导入本机 JSON</button><input type="file" id="importFile" accept=".json,.txt,.md" hidden></div><div id="deviceCards" class="devicecards"></div></div><div class="panel pad"><h2>GitHub 同步状态</h2><div id="syncInfo">未配置</div><p class="footnote">同步包含日期、模型及数值统计、设备 ID 和名称，不包含任何对话文本、日志、项目路径、凭证。请仅使用专用私有仓库。跨设备重复会话尚不能可靠识别。</p><button class="secondary" data-jump="settings">配置 GitHub</button></div></div>
 <div id="settings" class="page" hidden><form class="panel settings-form" id="settingsForm"><h2>本机设置</h2><label>设备名称<input id="label" maxlength="60" required></label><label>GitHub 私有仓库地址<input id="remote" placeholder="git@github.com:用户名/iamboss-data.git"></label><label class="check"><input id="privateConfirm" type="checkbox"> 我确认仓库为我控制的专用私有仓库</label><label class="check"><input id="autoSync" type="checkbox"> 每次刷新本机后自动同步</label><label class="check"><input type="checkbox" id="syncHours"> 同步已结束任务的工时</label>
 <p class="footnote">会将任务起止时间、耗时、状态和代号写入私有仓库历史。不同步会话标题、原始 ID 或消息。请在每台设备分别开启。</p>

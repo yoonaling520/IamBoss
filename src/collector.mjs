@@ -2,6 +2,7 @@ import {existsSync,readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {spawn} from 'node:child_process';
 import {normalizeReport} from './model.mjs';
+import {withContext} from './context.mjs';
 export function run(file,args,{cwd,timeout=180000,env={},maxBytes=32*1024*1024}={}){
   return new Promise((resolve,reject)=>{
     const child=spawn(file,args,{cwd,env:{...process.env,...env},windowsHide:true,stdio:['ignore','pipe','pipe']});
@@ -52,5 +53,5 @@ export async function collect(allowDownload=false,home=process.env.CODEX_HOME){
     const cmd=[...(allowDownload?[]:['--offline']),'--yes','--ignore-scripts','ccusage@'+version,...args];
     out=windows?await run(process.env.ComSpec||'cmd.exe',['/d','/s','/c','npx '+cmd.join(' ')],opts):await run('npx',cmd,opts);
   }
-  return normalizeReport(JSON.parse(out));
+  return withContext(normalizeReport(JSON.parse(out)),home);
 }

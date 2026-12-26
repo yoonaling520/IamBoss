@@ -42,7 +42,7 @@ function compact(n){
  const [unit,suffix]=n>=1e9?[1e9,'B']:n>=1e6?[1e6,'M']:n>=1e3?[1e3,'K']:[1,''];
  return unit===1?fmt(n):+(n/unit).toFixed(n/unit>=100?1:2)+suffix;
 }
-const keys=['totalTokens','cacheReadTokens','cacheCreationTokens','inputTokens','outputTokens','reasoningOutputTokens','costUSD'];
+const keys=['totalTokens','cacheReadTokens','cacheCreationTokens','inputTokens','outputTokens','reasoningOutputTokens','costUSD','fastExtraUSD','longExtraUSD','ccusageUSD'];
 const zero=()=>Object.fromEntries(keys.map(k=>[k,0]));
 const sum=xs=>xs.reduce((a,x)=>{for(const k of keys)a[k]+=(x[k]||0);return a},zero());
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,7 +50,15 @@ function rowsFor(s){const start=startDate(range),end=dateStr(new Date());return 
 function calculate(){
  activeRows=state.snapshots.flatMap(s=>rowsFor(s));
  const mm=new Map();
- for(const row of activeRows)for(const m of row.models||[]){let a=mm.get(m.name);if(!a){a={name:m.name,...zero(),fast:0,isFallback:false};mm.set(m.name,a)}for(const k of keys)a[k]+=m[k]||0;a.fast+=(m.tiers||[]).filter(t=>t.tier==='fast').reduce((v,t)=>v+t.totalTokens,0);a.isFallback||=m.isFallback}
+ for(const row of activeRows)for(const m of row.models||[]){
+   let a=mm.get(m.name);
+   if(!a){a={name:m.name,...zero(),fast:0,isFallback:false};mm.set(m.name,a)}
+   for(const k of keys)a[k]+=m[k]||0;
+   a.fast+=(m.tiers||[]).filter(t=>t.tier==='fast').reduce((v,t)=>v+t.totalTokens,0);
+   a.isFallback||=m.isFallback;
+   a.estimated||=m.estimated;
+   a.priceFallback||=m.priceFallback;
+ }
  activeModels=[...mm.values()].sort((a,b)=>b.totalTokens-a.totalTokens);
 }
 
@@ -88,7 +96,7 @@ function render(){
    el.closest('dd').classList.toggle('tight',value.length>7);
  };
  metric('total',compact(m.totalTokens),t('{0} Token',fmt(m.totalTokens)));
- metric('cost',usd(m.costUSD),t('约 ¥{0} · 估算汇率 7.0',(m.costUSD*7).toFixed(2)));
+ metric('cost',usd(m.costUSD),t('约 ¥{0} · 估算汇率 7.0',(m.costUSD*7).toFixed(2))+' · '+t('其中 Fast 加价')+' '+usd(m.fastExtraUSD));
  metric('cachePct',pct,t('读取缓存 {0} Token · {1}%',fmt(m.cacheReadTokens),(cache*100).toFixed(2)));
  metric('out',compact(m.outputTokens),t('{0} Token，含 {1} 推理 Token',fmt(m.outputTokens),fmt(m.reasoningOutputTokens)));
  $('donutPct').textContent=has?pct:'—';
@@ -110,7 +118,19 @@ function render(){
  $('donut').style.background=m.totalTokens?'conic-gradient('+stops.join(',')+')':'var(--empty)';
  ranking($('modelSummary'),activeModels);
  ranking($('deviceSummary'),state.snapshots.map(s=>({name:s.label,platform:s.platform,...sum(rowsFor(s))})).sort((a,b)=>b.totalTokens-a.totalTokens));
- $('modelTable').innerHTML=activeModels.length?activeModels.map(x=>'<tr><td>'+escape(x.name)+'</td>'+['totalTokens','cacheReadTokens','inputTokens','outputTokens','reasoningOutputTokens','fast'].map(k=>'<td>'+fmt(x[k])+'</td>').join('')+'<td>'+(x.isFallback?'Fallback':'—')+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">'+t('暂无统计')+'</td></tr>';
+ const skipped=activeRows.filter(r=>r.priceFallback).length;
+ const info=[t('费率版本 {0} · 仅为 API 等效估价',state.snapshots[0]?.rateVersion||'—')];
+ if(skipped)info.push(t('{0} 条记录沿用原估价，模型明细不完整',skipped));
+ $('priceInfo').textContent=info.join(' · ');
+ for(const [id,key] of [['priceTotal','costUSD'],['priceFast','fastExtraUSD'],['priceLong','longExtraUSD'],['priceOriginal','ccusageUSD']]){
+   $(id).textContent=activeRows.length?usd(m[key]):'—';
+ }
+ $('modelTable').innerHTML=activeModels.length?activeModels.map(x=>{
+   const flags=[x.isFallback?'Fallback':'',x.priceFallback?t('沿用原估价'):x.estimated?t('含推算'):''].filter(Boolean);
+   const prices=['costUSD','fastExtraUSD','longExtraUSD'].map(k=>'<td>'+(x.priceFallback?'—':usd(x[k]))+'</td>');
+   const tokens=['totalTokens','fast','cacheReadTokens','inputTokens','outputTokens','reasoningOutputTokens'].map(k=>'<td>'+fmt(x[k])+'</td>');
+   return '<tr><td>'+escape(x.name)+'</td>'+prices.join('')+tokens.join('')+'<td>'+(flags.join(' · ')||'—')+'</td></tr>';
+ }).join(''):'<tr><td colspan="11" class="empty">'+t('暂无统计')+'</td></tr>';
  const source=state.collector;
  $('collectorInfo').textContent=source?'ccusage '+source.version+' · '+t({bundled:'便携版内置',project:'项目依赖',npx:'npm 缓存'}[source.kind]):'ccusage';
  $('fallback').hidden=source?.kind!=='npx';
@@ -185,7 +205,11 @@ $('import').onclick=()=>$('importFile').click();$('importFile').onchange=async e
 $('exportCsv').onclick=()=>{
  // Treat model names from imported and synced reports as text in spreadsheets.
  const q=s=>'"'+(/^\s*[=+@-]/.test(s)?"'":'')+String(s).replaceAll('"','""')+'"';
- const lines=['model,total_tokens,cache_read,input_tokens,output_tokens,reasoning_tokens,fast_tokens,fallback',...activeModels.map(m=>[q(m.name),m.totalTokens,m.cacheReadTokens,m.inputTokens,m.outputTokens,m.reasoningOutputTokens,m.fast,m.isFallback].join(','))];const u=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='iamboss-models.csv';a.click();URL.revokeObjectURL(u)};
+ const lines=['model,total_tokens,cache_read,input_tokens,output_tokens,reasoning_tokens,fast_tokens,fallback,cost_usd,fast_premium_usd,long_premium_usd,estimated_inputs,original_estimate',...activeModels.map(m=>{
+   const prices=['costUSD','fastExtraUSD','longExtraUSD'].map(k=>m.priceFallback?'':m[k].toFixed(10));
+   return [q(m.name),m.totalTokens,m.cacheReadTokens,m.inputTokens,m.outputTokens,m.reasoningOutputTokens,m.fast,m.isFallback,...prices,!!m.estimated,!!m.priceFallback].join(',');
+ })];
+ const u=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='iamboss-models.csv';a.click();URL.revokeObjectURL(u)};
 $('stop').onclick=async()=>{
  if(!confirm(t('停止本地应用？需要重新运行启动脚本才能打开。')))return;
  try{

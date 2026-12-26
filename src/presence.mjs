@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {createDesktopReader,createSidebarReader} from './desktop.mjs';
 
 // Some rollout names have a second UUID suffix. The first is the thread ID.
 const rollout = /^rollout-.*-([a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})(?:_[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12})?\.jsonl$/i;
@@ -82,8 +84,8 @@ async function inspect(file, stat, previous) {
       if (!e) continue;
       last ||= Date.parse(e.timestamp) || 0;
       const kind = e.type === 'event_msg' && e.payload?.type;
-      if (kind === 'task_complete' || kind === 'turn_aborted') return next;
-      if (kind === 'task_started') {
+      if (kind === 'task_complete' || kind === 'turn_complete' || kind === 'turn_aborted') return next;
+      if (kind === 'task_started' || kind === 'turn_started') {
         next.task = {started:Date.parse(e.timestamp), last, summary};
         return next;
       }
@@ -94,14 +96,19 @@ async function inspect(file, stat, previous) {
   } finally { await handle.close(); }
 }
 
-export function createPresence(home = process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), now = Date.now) {
+export function createPresence(home = process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), now = Date.now,
+  readDesktop = createDesktopReader(home), readSidebar = createSidebarReader(home)) {
   let cache = new Map(), titles = new Map(), indexVersion, pending, lastPoll = -Infinity;
+  let badges = new Map();
   let seats = [null, null, null];
   async function poll() {
-    const current = new Map(), active = new Map();
-    let partial = false;
+    const current = new Map(), active = new Map(), localIds = new Set();
+    let partial = false, logs = true;
+    const desktopPoll = readDesktop();
+    const sidebarPoll = readSidebar().catch(()=>({state:'unavailable',titles:[]}));
     try {
       for await (const {file,id} of sessions(path.join(home, 'sessions'))) {
+        localIds.add(id);
         try {
           const stat = await fs.stat(file);
           let record = cache.get(file);
@@ -114,7 +121,7 @@ export function createPresence(home = process.env.CODEX_HOME || path.join(os.hom
             active.set(id, {id,...task});
         } catch (error) { if (error.code !== 'ENOENT') partial = true; }
       }
-    } catch { return {available:false, seats:[null,null,null], waiting:0}; }
+    } catch { logs=false; }
     cache = current;
     if (active.size) {
       try {
@@ -131,12 +138,43 @@ export function createPresence(home = process.env.CODEX_HOME || path.join(os.hom
         }
       } catch { titles.clear(); indexVersion = undefined; }
     }
+    const desktop = await desktopPoll;
+    // Desktop timestamps describe observations, not exact task start times.
+    // Status 3 also occurs on background turns absent from active_chat_turns.
+    // Discard stale catalog entries and let a local rollout win any collision.
+    for (const row of desktop.rows) {
+      const id=row.id;
+      if (typeof id!=='string' || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id) || localIds.has(id)||active.has(id)) continue;
+      const recent = ms=>Number.isFinite(ms) && ms<=now()+5000 && now()-ms<staleAfter;
+      const direct=recent(row.observed);
+      const observed=direct?row.observed:Math.round(row.updated*1000);
+      if (!direct && (row.status!==3 || !recent(observed))) continue;
+      active.set(id,{id,source:'chatgpt',signal:direct?'active':'background',observed,
+        title:clean(row.title,80)||'ChatGPT · '+id.slice(-8),started:null,summary:''});
+    }
+    // Sidebar items may appear in both a project and Recents. UI Automation
+    // has no thread id, so never invent a deep link or use these for hours.
+    const sidebar=await sidebarPoll;
+    const known=new Set([...active.values()].map(t=>t.title||titles.get(t.id)).filter(Boolean));
+    const nextBadges=new Map();
+    for(const raw of sidebar.titles){
+      const title=clean(raw,80);
+      if(!title||known.has(title)||nextBadges.has(title))continue;
+      const task=badges.get(title)||{id:'sidebar-'+randomUUID(),source:'chatgpt',
+        signal:'sidebar',observed:now(),title,started:null,summary:''};
+      nextBadges.set(title,task);
+      active.set(task.id,task);
+    }
+    badges=nextBadges;
     // Keep existing assignments stable, then fill vacancies oldest first.
     seats = seats.map(id => active.has(id) ? id : null);
-    const queue = [...active.values()].filter(t => !seats.includes(t.id)).sort((a,b) => a.started-b.started);
+    const queue = [...active.values()].filter(t => !seats.includes(t.id)).sort((a,b) => (a.started??a.observed)-(b.started??b.observed));
     seats = seats.map(id => id || queue.shift()?.id || null);
-    return {available:true, partial, waiting:queue.length, seats:seats.map(id => {
+    const available=logs||desktop.state==='ready'||sidebar.state==='ready';
+    return {available, desktop:desktop.state, sidebar:sidebar.state, logs, partial,
+      waiting:queue.length, queued:queue.map(t=>(t.source==='chatgpt'?'ChatGPT':'Codex')+' · '+(t.title||titles.get(t.id)||t.id.slice(-8))), seats:seats.map(id => {
       if (!id) return null;
+      if (active.get(id).source==='chatgpt') return active.get(id);
       const {started,summary} = active.get(id);
       return {id, started, summary, title:titles.get(id) || 'Codex · '+id.slice(-8)};
     })};
